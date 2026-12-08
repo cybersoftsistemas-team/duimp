@@ -102,7 +102,8 @@ uses
   _2026_11_12_00000003_alter_duimp_pagamentos_version_text in 'inf\Database\Migrations\_2026_11_12_00000003_alter_duimp_pagamentos_version_text.pas',
   _2026_11_12_00000004_alter_duimp_capas_itens_version_text in 'inf\Database\Migrations\_2026_11_12_00000004_alter_duimp_capas_itens_version_text.pas',
   _2026_11_12_00000005_alter_duimp_itens_fabricantes_version_text in 'inf\Database\Migrations\_2026_11_12_00000005_alter_duimp_itens_fabricantes_version_text.pas',
-  _2026_11_12_00000006_alter_duimp_itens_exportadores_version_text in 'inf\Database\Migrations\_2026_11_12_00000006_alter_duimp_itens_exportadores_version_text.pas';
+  _2026_11_12_00000006_alter_duimp_itens_exportadores_version_text in 'inf\Database\Migrations\_2026_11_12_00000006_alter_duimp_itens_exportadores_version_text.pas',
+  _2026_12_08_00000001_expand_catalog_attribute_text in 'inf\Database\Migrations\_2026_12_08_00000001_expand_catalog_attribute_text.pas';
 
 {$R *.res}
 
