@@ -40,14 +40,24 @@ jobs:
     if: github.event_name == 'push' && github.ref_name == 'stable'
     timeout-minutes: 60
     runs-on: self-hosted
+    concurrency:
+      group: duimp-release
+      queue: max
     steps:
       - name: Checkout Code
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
+      - name: Select Release Version
+        id: release_version
+        shell: powershell
+        run: .\.github\workflows\Get-NextReleaseVersion.ps1
+
       - name: Build Project
         shell: powershell
+        env:
+          DUIMP_RELEASE_VERSION: ${{ steps.release_version.outputs.version }}
         run: .\build.bat
       
       - name: Sign Project Artifacts
@@ -64,15 +74,15 @@ jobs:
       - name: Build Production Installer
         id: get_installer
         shell: powershell
+        env:
+          DUIMP_RELEASE_VERSION: ${{ steps.release_version.outputs.version }}
         run: |
           # --- Build do instalador ---
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Qp "src\foundation\InnoSetup\duimp.iss"
-          # --- Identificar o instalador gerado ---
-          $file = Get-ChildItem -Path "installers\duimp-*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-          if (-not $file) {
-              Write-Error "❌ Não foi possível localizar o instalador gerado."
-              exit 1
+          if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
           }
+          $file = Get-Item -LiteralPath "installers\Duimp-$env:DUIMP_RELEASE_VERSION.exe" -ErrorAction Stop
           $installerName = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
           $installerPath = $file.FullName
           Write-Host "Installer Name: $installerName"
@@ -104,7 +114,13 @@ jobs:
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
           git tag -a "$installerName" -m "Homologation Release $installerName"
-          git push origin "$installerName"
+          if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+          }
+          git push origin "refs/tags/$installerName"
+          if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+          }
           echo "release_tag=$installerName" >> $env:GITHUB_OUTPUT
 
       - name: Deploy to Homologation
@@ -115,6 +131,7 @@ jobs:
           draft: false
           prerelease: true
           files: ${{ steps.get_installer.outputs.installer_path }}
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
