@@ -93,8 +93,10 @@ type
     procedure LinkManufacturerOrProducer(const AProDST: TDataSet);
     procedure ManufacturerProducer(const AProDST: TDataSet);
   protected
+    function CreateAttributeSaveQuery: TFDQuery; virtual;
     function DataSetToJSONObject(const ADataSet: TDataSet): TJSONObject;
   public
+    procedure SaveAttributes(const AProductIds: TArray<Integer>);
     procedure ExportProd;
     procedure GetAllProducts;
     procedure GetProductsForExport;
@@ -485,6 +487,125 @@ begin
   end;
 end;
 
+function TdamProducts.CreateAttributeSaveQuery: TFDQuery;
+begin
+  Result := TFDQuery.Create(nil);
+  Result.Connection := qryATT.Connection;
+  Result.SQL.Text :=
+    'DECLARE @Products xml = CAST(:ProductIds AS xml); ' +
+    'MERGE INTO ProdutosAtributos WITH (HOLDLOCK) AS TARGET ' +
+    'USING (SELECT DISTINCT PRO.Codigo AS Codigo_Mercadoria, PRO.NCM, ' +
+    '  :Atributo AS Atributo, :Valor AS Valor ' +
+    '  FROM @Products.nodes(''/products/id'') AS IDS(Node) ' +
+    '  JOIN Produtos PRO ON PRO.Codigo = IDS.Node.value(''(text())[1]'', ''int'') ' +
+    '  JOIN NCMAtributos NAT ON NAT.NCM COLLATE DATABASE_DEFAULT = PRO.NCM AND NAT.Atributo = :Atributo ' +
+    '  JOIN Cybersoft_Cadastros.dbo.AtributosNCM ANC ON ANC.Codigo COLLATE DATABASE_DEFAULT = NAT.Atributo ' +
+    '  WHERE PRO.NCM = :NCM ' +
+    '    AND SOUNDEX(ANC.Modalidade_Operacao COLLATE DATABASE_DEFAULT) = SOUNDEX(' +
+    '      CASE PRO.Origem WHEN ''I'' THEN ''IMPORTACAO'' WHEN ''N'' THEN ''EXPORTACAO'' END)' +
+    ') AS SOURCE ' +
+    'ON TARGET.Codigo_Mercadoria = SOURCE.Codigo_Mercadoria ' +
+    '  AND TARGET.NCM = SOURCE.NCM COLLATE DATABASE_DEFAULT AND TARGET.Atributo = SOURCE.Atributo ' +
+    'WHEN MATCHED THEN UPDATE SET TARGET.Valor = SOURCE.Valor ' +
+    'WHEN NOT MATCHED THEN INSERT (Codigo_Mercadoria, NCM, Atributo, Valor) ' +
+    'VALUES (SOURCE.Codigo_Mercadoria, SOURCE.NCM, SOURCE.Atributo, SOURCE.Valor);';
+end;
+
+procedure TdamProducts.SaveAttributes(const AProductIds: TArray<Integer>);
+var
+  LAttributes: TList<TPair<string, Variant>>;
+  LProductIds: TList<Integer>;
+  LQuery: TFDQuery;
+  LConnection: TFDCustomConnection;
+  LOwnTransaction: Boolean;
+  LProductsXml, LNCM, LAttributeCode: string;
+  LBookmark: TBookmark;
+  LValue: Variant;
+begin
+  if qryATT.State in dsEditModes then
+    qryATT.Post;
+  if qryATT.ChangeCount = 0 then
+    Exit;
+  if Length(AProductIds) = 0 then
+  begin
+    if qryATT.ApplyUpdates(0) > 0 then
+      raise Exception.Create('Falha ao salvar os atributos do produto.');
+    qryATT.CommitUpdates;
+    Exit;
+  end;
+  LNCM := qryEPRNCM.AsString;
+  LAttributeCode := qryATTAtributo.AsString;
+  LAttributes := TList<TPair<string, Variant>>.Create;
+  LProductIds := TList<Integer>.Create;
+  LQuery := nil;
+  qryATT.DisableControls;
+  try
+    LProductIds.Add(qryEPRprodId.AsInteger);
+    for var LProductId in AProductIds do
+      if (LProductId > 0) and not LProductIds.Contains(LProductId) then
+        LProductIds.Add(LProductId);
+    LProductsXml := '<products>';
+    for var LProductId in LProductIds do
+      LProductsXml := LProductsXml + '<id>' + LProductId.ToString + '</id>';
+    LProductsXml := LProductsXml + '</products>';
+    LBookmark := qryATT.Bookmark;
+    try
+      qryATT.First;
+      while not qryATT.Eof do
+      begin
+        // Copy filled values, and propagate explicitly cleared attributes as well.
+        if (not qryATTvalor.IsNull and not qryATTvalor.AsString.Trim.IsEmpty) or
+          (qryATT.UpdateStatus in [usModified, usInserted]) then
+        begin
+          LValue := qryATTvalor.Value;
+          if not VarIsNull(LValue) and SameText(qryATTformaPreenchimento.AsString, BOOLEANO.ToString) then
+            LValue := NormalizeBooleanAttributeValue(VarToStr(LValue), qryATTAtributo.AsString);
+          LAttributes.Add(TPair<string, Variant>.Create(qryATTAtributo.AsString, LValue));
+        end;
+        qryATT.Next;
+      end;
+    finally
+      if qryATT.BookmarkValid(LBookmark) then
+        qryATT.Bookmark := LBookmark;
+      qryATT.FreeBookmark(LBookmark);
+    end;
+    LConnection := qryATT.Connection;
+    LOwnTransaction := not LConnection.InTransaction;
+    if LOwnTransaction then
+      LConnection.StartTransaction;
+    try
+      LQuery := CreateAttributeSaveQuery;
+      LQuery.ParamByName('ProductIds').AsString := LProductsXml;
+      LQuery.ParamByName('NCM').AsString := LNCM;
+      LQuery.ParamByName('Valor').DataType := ftString;
+      LQuery.ParamByName('Valor').Size := qryATTvalor.Size;
+      for var LAttribute in LAttributes do
+      begin
+        LQuery.ParamByName('Atributo').AsString := LAttribute.Key;
+        if VarIsNull(LAttribute.Value) then
+          LQuery.ParamByName('Valor').Clear
+        else
+          LQuery.ParamByName('Valor').AsString := VarToStr(LAttribute.Value);
+        LQuery.ExecSQL;
+      end;
+      if LOwnTransaction then
+        LConnection.Commit;
+    except
+      if LOwnTransaction and LConnection.InTransaction then
+        LConnection.Rollback;
+      raise;
+    end;
+    qryATT.CommitUpdates;
+    qryATT.Refresh;
+    qryATT.Locate('atributo', LAttributeCode, []);
+  finally
+    LQuery.Free;
+    LProductIds.Free;
+    LAttributes.Free;
+    qryATT.EnableControls;
+  end;
+end;
+
 procedure TdamProducts.ExportProd;
  var
    LProDST: TFDDataSet;
@@ -610,7 +731,13 @@ begin
       for var LProduct in AProducts do if
         not LNcm.Contains(LProduct.Value) then
       begin
-        damAttrs.Import(LProduct.Value);
+        try
+          damAttrs.Import(LProduct.Value);
+        except
+          on E: Exception do
+            raise Exception.CreateFmt('Falha ao importar os atributos da NCM %s. %s',
+              [LProduct.Value, E.Message]);
+        end;
         LNcm.Add(LProduct.Value);
       end;
     finally
@@ -635,8 +762,16 @@ end;
 
 procedure TdamProducts.PrepareProducts(const AProducts: IProductList);
 begin
-  EPRInsOrDel.ParamByName('Products').AsString := string.Join(',', AProducts.Keys.ToArray);
-  EPRInsOrDel.Execute;
+  if AProducts.Count = 0 then
+    Exit;
+  EPRInsOrDel.ParamByName('Products').AsMemo := AnsiString(string.Join(',', AProducts.Keys.ToArray));
+  try
+    EPRInsOrDel.Execute;
+  except
+    on E: Exception do
+      raise Exception.CreateFmt('Falha ao atualizar a lista de exportacao de %d produtos. %s',
+        [AProducts.Count, E.Message]);
+  end;
 end;
 
 procedure TdamProducts.qryATTvalorGetText(Sender: TField; var Text: string; DisplayText: Boolean);

@@ -312,7 +312,7 @@ inherited damProducts: TdamProducts
       '        T.C.value('#39'.'#39', '#39'INT'#39') AS ProductId'
       '    FROM ('
       
-        '        SELECT CAST('#39'<i>'#39' + REPLACE(:Products, '#39','#39', '#39'</i><i>'#39') +' +
+        '        SELECT CAST('#39'<i>'#39' + REPLACE(CAST(:Products AS varchar(max)), '#39','#39', '#39'</i><i>'#39') +' +
         ' '#39'</i>'#39' AS XML) AS XmlData'
       '    ) AS X'
       '    CROSS APPLY XmlData.nodes('#39'/i'#39') AS T(C)'
@@ -328,7 +328,7 @@ inherited damProducts: TdamProducts
     ParamData = <
       item
         Name = 'PRODUCTS'
-        DataType = ftString
+        DataType = ftMemo
         ParamType = ptInput
         Value = Null
       end>
@@ -355,16 +355,16 @@ inherited damProducts: TdamProducts
       ',obrigatorio = ANC.Obrigatorio'
       'FROM [Cybersoft_Cadastros].[dbo].[AtributosNCM] AS ANC'
       'INNER JOIN NCMAtributos AS NAT'
-      'ON ANC.Codigo = NAT.Atributo'
+      'ON ANC.Codigo COLLATE DATABASE_DEFAULT = NAT.Atributo'
       'AND NAT.NCM = :NCM'
       'LEFT JOIN ProdutosAtributos AS PAT'
-      'ON ANC.Codigo = PAT.Atributo'
+      'ON ANC.Codigo COLLATE DATABASE_DEFAULT = PAT.Atributo'
       'AND PAT.Codigo_Mercadoria = :ProdId'
-      'AND PAT.NCM = NAT.NCM'
+      'AND PAT.NCM = NAT.NCM COLLATE DATABASE_DEFAULT'
       'LEFT JOIN Produtos AS PRO'
       'ON PRO.Codigo = PAT.Codigo_Mercadoria'
-      'AND PRO.NCM = PAT.NCM'
-      'WHERE SOUNDEX(ANC.Modalidade_Operacao) = SOUNDEX(:Modalidade);')
+      'AND PRO.NCM = PAT.NCM COLLATE DATABASE_DEFAULT'
+      'WHERE SOUNDEX(ANC.Modalidade_Operacao COLLATE DATABASE_DEFAULT) = SOUNDEX(:Modalidade);')
     Left = 24
     Top = 160
     ParamData = <
@@ -415,7 +415,7 @@ inherited damProducts: TdamProducts
       FieldName = 'nomeApresentacao'
       Origin = 'nomeApresentacao'
       Visible = False
-      Size = 40
+      Size = 4000
     end
     object qryATTNome: TStringField
       Tag = 1
@@ -424,7 +424,7 @@ inherited damProducts: TdamProducts
       FieldName = 'nome'
       Origin = 'nome'
       Visible = False
-      Size = 200
+      Size = 4000
     end
     object qryATTorientacaoPreenchimento: TStringField
       Tag = 1
@@ -432,7 +432,7 @@ inherited damProducts: TdamProducts
       FieldName = 'orientacaoPreenchimento'
       Origin = 'orientacaoPreenchimento'
       Visible = False
-      Size = 200
+      Size = 4000
     end
     object qryATTformaPreenchimento: TStringField
       Tag = 1
@@ -515,7 +515,7 @@ inherited damProducts: TdamProducts
       DisplayWidth = 40
       FieldName = 'descricao'
       Origin = 'Descricao'
-      Size = 100
+      Size = 4000
     end
   end
   object dsoDOM: TDataSource
@@ -591,7 +591,7 @@ inherited damProducts: TdamProducts
       'INNER JOIN Fabricantes AS FAB'
       '    ON FAB.Codigo = PRO.Fabricante'
       'LEFT JOIN Cybersoft_Cadastros.dbo.Paises AS PAI'
-      '    ON PAI.Codigo = FAB.Pais'
+      '    ON PAI.Codigo COLLATE DATABASE_DEFAULT = FAB.Pais'
       'WHERE PRO.Origem IN ('#39'I'#39', '#39'N'#39')'
       'AND ISNULL(PRO.Servico, 0) = 0'
       'AND ISNULL(PRO.Desativado, 0) = 0'

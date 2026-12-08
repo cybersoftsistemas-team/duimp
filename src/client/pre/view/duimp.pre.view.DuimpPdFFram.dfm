@@ -21,7 +21,7 @@ inherited fraDuimpPageDef: TfraDuimpPageDef
       ParentBackground = False
       ParentColor = False
       TabOrder = 1
-      Properties.ActivePage = tshDuimp
+      Properties.ActivePage = tshProducts
       Properties.CustomButtons.Buttons = <>
       ClientRectBottom = 781
       ClientRectLeft = 2
@@ -2589,6 +2589,10 @@ inherited fraDuimpPageDef: TfraDuimpPageDef
                   object tshTRI: TcxTabSheet
                     Caption = 'Tributos'
                     ImageIndex = 1
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object dxLayoutControl2: TdxLayoutControl
                       Left = 0
                       Top = 0
@@ -3053,6 +3057,10 @@ inherited fraDuimpPageDef: TfraDuimpPageDef
                   object tshCamex: TcxTabSheet
                     Caption = 'Camex'
                     ImageIndex = 2
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object lclCamex: TdxLayoutControl
                       Left = 0
                       Top = 0
@@ -3169,6 +3177,10 @@ inherited fraDuimpPageDef: TfraDuimpPageDef
                   object tshDUM: TcxTabSheet
                     Caption = 'Dumping'
                     ImageIndex = 3
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object lclDUM: TdxLayoutControl
                       Left = 0
                       Top = 0
@@ -4018,6 +4030,10 @@ inherited fraDuimpPageDef: TfraDuimpPageDef
             object tshDPG: TcxTabSheet
               Caption = 'Pagamentos (0)'
               ImageIndex = 3
+              ExplicitLeft = 0
+              ExplicitTop = 0
+              ExplicitWidth = 0
+              ExplicitHeight = 0
               object lclDPG: TdxLayoutControl
                 Left = 0
                 Top = 0
@@ -4165,6 +4181,10 @@ inherited fraDuimpPageDef: TfraDuimpPageDef
             object tshExpFab: TcxTabSheet
               Caption = 'Exportadores / Fabricantes'
               ImageIndex = 4
+              ExplicitLeft = 0
+              ExplicitTop = 0
+              ExplicitWidth = 0
+              ExplicitHeight = 0
               object lclFornFabric: TdxLayoutControl
                 Left = 0
                 Top = 0
@@ -4536,7 +4556,7 @@ inherited fraDuimpPageDef: TfraDuimpPageDef
             ParentBackground = False
             ParentColor = False
             TabOrder = 0
-            Properties.ActivePage = tshProductList
+            Properties.ActivePage = tshProductExportList
             Properties.CustomButtons.Buttons = <>
             OnChange = pclProductListChange
             ClientRectBottom = 730
@@ -4766,9 +4786,11 @@ inherited fraDuimpPageDef: TfraDuimpPageDef
                     object grdEProductsDBTableViewModalidade: TcxGridDBColumn
                       Caption = 'Modalidade'
                       DataBinding.FieldName = 'Modalidade'
+                      Options.Grouping = False
                     end
                     object grdEProductsDBTableViewdenominacao: TcxGridDBColumn
                       DataBinding.FieldName = 'denominacao'
+                      Options.Grouping = False
                     end
                     object grdEProductsDBTableViewDescricao: TcxGridDBColumn
                       DataBinding.FieldName = 'Descricao'
@@ -4980,6 +5002,10 @@ inherited fraDuimpPageDef: TfraDuimpPageDef
                   object tshManufacturerOrProducer: TcxTabSheet
                     Caption = 'Fabricantes/Produtores'
                     ImageIndex = 1
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object lclManufacturerOrProducer: TdxLayoutControl
                       Left = 0
                       Top = 0
