@@ -744,6 +744,7 @@ implementation
 uses
 {IDE}
   FireDAC.Stan.Param,
+  System.Generics.Collections,
   System.SysUtils,
   System.Threading,
   System.Variants,
@@ -1028,8 +1029,8 @@ var
 begin
   try
     PrepareProducts(grdProductsDBTableView, grdProductsDBTableViewProdId, grdProductsDBTableViewNCM, LProductList);
-    FdamProducts.PrepareProducts(LProductList);
     FdamProducts.ImportAttributes(LProductList);
+    FdamProducts.PrepareProducts(LProductList);
     FdamProducts.GetAllProducts;
   finally
     LProductList := nil;
@@ -1125,14 +1126,36 @@ begin
 end;
 
 procedure TfraDuimpPageDef.actSaveAttrExecute(Sender: TObject);
+var
+  LProductIds: TList<Integer>;
+  LRecordIndex, LProductId: Integer;
+  LNCM: string;
 begin
-  if FdamProducts.qryATT.State in dsEditModes then
-  begin
-    FdamProducts.qryATT.Post;
-  end;
-  if FdamProducts.qryATT.ChangeCount > 0 then
-  begin
-    FdamProducts.qryATT.ApplyUpdates;
+  LProductIds := TList<Integer>.Create;
+  try
+    if (pclProductList.ActivePage = tshProductExportList) and
+      (grdEProductsDBTableViewNCM.GroupIndex >= 0) then
+    begin
+      LNCM := FdamProducts.qryEPRNCM.AsString;
+      for var I := 0 to grdEProductsDBTableView.DataController.FilteredRecordCount - 1 do
+      begin
+        LRecordIndex := grdEProductsDBTableView.DataController.FilteredRecordIndex[I];
+        if SameText(VarToStr(grdEProductsDBTableView.DataController.Values[
+          LRecordIndex, grdEProductsDBTableViewNCM.Index]), LNCM) then
+        begin
+          LProductId := VarAsType(grdEProductsDBTableView.DataController.Values[
+            LRecordIndex, grdEProductsDBTableViewProdId.Index], varInteger);
+          if not LProductIds.Contains(LProductId) then
+            LProductIds.Add(LProductId);
+        end;
+      end;
+      // Keep grouped saving explicit even when only the current product is visible.
+      if LProductIds.Count = 0 then
+        LProductIds.Add(FdamProducts.qryEPRprodId.AsInteger);
+    end;
+    FdamProducts.SaveAttributes(LProductIds.ToArray);
+  finally
+    LProductIds.Free;
   end;
 end;
 

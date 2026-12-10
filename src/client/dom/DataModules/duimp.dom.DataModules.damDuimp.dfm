@@ -6495,21 +6495,21 @@
       DisplayWidth = 20
       FieldName = 'nomeApresentacao'
       Origin = 'nomeApresentacao'
-      Size = 40
+      Size = 4000
     end
     object qryATSnome: TStringField
       DisplayLabel = 'Descri'#231#227'o'
       DisplayWidth = 40
       FieldName = 'nome'
       Origin = 'nome'
-      Size = 200
+      Size = 4000
     end
     object qryATSorientacaoPreenchimento: TStringField
       DisplayLabel = 'Orienta'#231#227'o de Preenchimento'
       FieldName = 'orientacaoPreenchimento'
       Origin = 'orientacaoPreenchimento'
       Visible = False
-      Size = 200
+      Size = 4000
     end
     object qryATSFormaPreenchimento: TStringField
       FieldName = 'formaPreenchimento'
@@ -6608,7 +6608,7 @@
     object qryDOMDescricao: TStringField
       FieldName = 'Descricao'
       Origin = 'Descricao'
-      Size = 100
+      Size = 4000
     end
   end
   object qryDPR: TFDQuery

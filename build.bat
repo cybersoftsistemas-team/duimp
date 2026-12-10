@@ -8,32 +8,38 @@ echo ====================================
 REM =====================================
 REM Paths
 REM =====================================
-set PROJECT_PATH=C:\actions-runner\_work\duimp\duimp\src\client\Siscomex.groupproj
-set DPROJ_PATH=C:\actions-runner\_work\duimp\duimp\src\client\duimp.dproj
+set "PROJECT_PATH=%~dp0src\client\Siscomex.groupproj"
+set "DPROJ_PATH=%~dp0src\client\duimp.dproj"
 set VERSION_FILE=C:\actions-runner\_work\duimp\version.txt
 
 REM =====================================
-REM Read current version
+REM Use the workflow version or increment the local counter for a manual build
 REM =====================================
-for /f "tokens=1-4 delims=." %%a in (%VERSION_FILE%) do (
-    set MAJOR=%%a
-    set MINOR=%%b
-    set RELEASE=%%c
-    set BUILD=%%d
+if defined DUIMP_RELEASE_VERSION (
+    for /f "tokens=1-4 delims=." %%a in ("!DUIMP_RELEASE_VERSION!") do (
+        set MAJOR=%%a
+        set MINOR=%%b
+        set RELEASE=%%c
+        set BUILD=%%d
+    )
+) else (
+    if not exist "%VERSION_FILE%" exit /b 1
+    for /f "usebackq tokens=1-4 delims=." %%a in ("%VERSION_FILE%") do (
+        set MAJOR=%%a
+        set MINOR=%%b
+        set RELEASE=%%c
+        set /a BUILD=%%d+1
+    )
 )
 
-REM =====================================
-REM Increment build
-REM =====================================
-set /a BUILD=BUILD+1
 set NEW_VERSION=!MAJOR!.!MINOR!.!RELEASE!.!BUILD!
 
 REM =====================================
 REM Updating duimp project
 REM =====================================
 echo Updating duimp project to the new version !NEW_VERSION!
-powershell -Command "(gc '%DPROJ_PATH%') -replace 'FileVersion=.*?;', 'FileVersion=$(MAJOR).$(MINOR).$(RELEASE).$(BUILD);' | Set-Content '%DPROJ_PATH%'"
-powershell -Command "(gc '%DPROJ_PATH%') -replace 'ProductVersion=.*?;', 'ProductVersion=$(MAJOR).$(MINOR).$(RELEASE).$(BUILD);' | Set-Content '%DPROJ_PATH%'"
+powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; $project = [IO.File]::ReadAllText($env:DPROJ_PATH); $project = $project -replace '(FileVersion|ProductVersion)=[^;]*;', ('$1=' + $env:NEW_VERSION + ';'); [IO.File]::WriteAllText($env:DPROJ_PATH, $project, [Text.UTF8Encoding]::new($true))"
+if errorlevel 1 exit /b 1
 
 REM =====================================
 REM Loading variables from Delphi

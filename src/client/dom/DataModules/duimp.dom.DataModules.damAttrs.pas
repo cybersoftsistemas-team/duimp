@@ -41,6 +41,16 @@ uses
 
 { TdamAttrs }
 
+procedure ExecuteAttributeCommand(const ACommand: TFDCommand; const ACode: string);
+begin
+  try
+    ACommand.Execute;
+  except
+    on E: Exception do
+      raise Exception.CreateFmt('%s, atributo %s. %s', [ACommand.Name, ACode, E.Message]);
+  end;
+end;
+
 procedure TdamAttrs.Import(const ANcm: string);
 begin
   if ANcm.Trim.IsEmpty then
@@ -75,17 +85,17 @@ begin
             cmdATSIns.ParamByName('Modalidade_Operacao').AsString := LAtributo.Modalidade;
             cmdATSIns.ParamByName('Multivalorado').AsBoolean := LAtributo.Multivalorado;
             cmdATSIns.ParamByName('Obrigatorio').AsBoolean := LAtributo.Obrigatorio;
-            cmdATSIns.Execute;
+            ExecuteAttributeCommand(cmdATSIns, LAtributo.Codigo);
             for var LDominio in LAtributo.Dominio do
             begin
               cmdDOMIns.ParamByName('Atributo').AsString := LAtributo.Codigo;
               cmdDOMIns.ParamByName('Codigo').AsString := LDominio.Codigo;
               cmdDOMIns.ParamByName('Descricao').AsString := LDominio.Descricao;
-              cmdDOMIns.Execute;
+              ExecuteAttributeCommand(cmdDOMIns, LAtributo.Codigo + ' / ' + LDominio.Codigo);
             end;
             cmdNATIns.ParamByName('NCM').AsString := ANcm;
             cmdNATIns.ParamByName('Atributo').AsString := LAtributo.Codigo;
-            cmdNATIns.Execute;
+            ExecuteAttributeCommand(cmdNATIns, LAtributo.Codigo);
           end;
         end;
       end);
